@@ -1,42 +1,32 @@
 # Blog App
 
-A personal project for learning and exploring modern React development by building a working blog application. The frontend is built with React and TypeScript; the backend is a separately developed REST API using Python and FastAPI, with PostgreSQL for data storage.
-
-The project is evolving as new features and experiments are added.
+A React and TypeScript frontend for a blog application. It communicates with a separately run REST API built with Python, FastAPI, and PostgreSQL. The [blog-api-python](https://github.com/serjstratu/blog-api-python) repository contains the backend and its setup instructions.
 
 ## Features
 
-- Browse the latest published posts at `/blog`.
-- Navigate through paginated post listings.
-- Open a post detail page at `/post/:id`.
-- Like or dislike posts when logged in.
-- Read paginated comments and threaded replies as a guest or logged-in user.
-- Add comments and replies when logged in.
-- Delete comments as an administrator.
-- Open the admin dashboard at `/dashboard` to browse and delete posts and comments.
-- Open the editor dashboard at `/dashboard` to browse your own posts, filtered by the authenticated user ID.
-- Create posts as a user with the `admin` or `editor` role at `/add/`.
-- Write post content with the Markdown editor; post pages render the saved Markdown formatting.
-- Save a new post as a draft or publish it, with optional category, tags, cover image, excerpt, and featured flag.
-- Log in using an email or username and password, with cookie-based refresh and logout.
-- View a user profile at `/user/:id`, including avatar and account details.
-- Edit the profile name, bio, and phone number.
-- Upload an avatar image.
-- Display API and form errors with toast notifications.
+- Browse published posts at `/blog`, move between pages, and filter by a tag, for example `/blog?tag=react`.
+- Open a post using its numeric ID or slug at `/post/:id-or-slug`.
+- Like, dislike, and favorite published posts while signed in.
+- Read paginated comments and nested replies; signed-in users can add comments and replies, and administrators can delete comments.
+- Register with a name, username, email, and password, or sign in with an email or username. Registration passwords must be at least 8 characters.
+- Maintain a session with an access token and HttpOnly refresh cookie.
+- View a user profile, edit its name, bio, and phone number, and upload an avatar.
+- See the signed-in user's favorite posts on their own profile.
+- Create and edit posts as an administrator or editor. Posts can be drafts or published, and can include Markdown content, an optional category ID, tags, an excerpt, a cover image, and a featured flag.
+- Use `/dashboard` to manage posts and comments as an administrator. Editors see their own posts and can edit them.
+- Receive notifications in the header using the REST notification endpoints and a server-sent events (SSE) stream.
+- Get loading indicators, toast feedback, and confirmation dialogs for relevant actions.
 
 ## Technology
 
-### Frontend
-
-- React 19
-- TypeScript
-- Vite 8
-- React Router 7
-- React Hook Form and Yup for login form handling and validation
-- React Toastify for notifications
-- Day.js for date formatting and sorting
+- React 19, TypeScript, and Vite 8
+- React Router 7 for routing
+- TanStack Query for API data fetching, caching, and invalidation
+- React Hook Form and Yup for login and registration forms
+- React Toastify for toast notifications
+- Day.js for date formatting
 - SweetAlert2 for destructive-action confirmation dialogs
-- Font Awesome icons
+- Font Awesome for icons
 - Vitest, Testing Library, and jsdom for tests
 - Oxlint for linting
 
@@ -52,15 +42,17 @@ The backend runs separately from this frontend repository. Use the companion [bl
 
 - Node.js compatible with the installed Vite version
 - npm
-- The [blog-api-python backend](https://github.com/serjstratu/blog-api-python), running locally
+- The [blog-api-python backend](https://github.com/serjstratu/blog-api-python), running locally or at another configured API URL
 
 ## Getting started
 
 ### 1. Start the backend
 
-Clone and run the API by following the setup instructions in the [backend repository](https://github.com/serjstratu/blog-api-python). The frontend expects it at `http://localhost:8000` by default. Use `localhost` consistently for both frontend and API URLs so the browser sends the refresh cookie.
+Follow the setup instructions in the [backend repository](https://github.com/serjstratu/blog-api-python). For local development, the frontend defaults to `http://localhost:8000/api`.
 
-### 2. Start the frontend
+Use `localhost` consistently for both frontend and API URLs during local development. Mixing `localhost` and `127.0.0.1` can prevent the browser from sending the refresh cookie. The API must allow credentialed CORS requests from the frontend origin.
+
+### 2. Configure and start the frontend
 
 Install dependencies:
 
@@ -68,13 +60,13 @@ Install dependencies:
 npm install
 ```
 
-Create a local `.env` file in the project root:
+Optionally create a `.env` file in the project root to set the API base URL:
 
 ```env
 VITE_API_URL=http://localhost:8000/api
 ```
 
-`VITE_API_URL` is the API base URL, including the `/api` prefix. The same setting is used for API calls and to resolve relative avatar paths. The application defaults to the URL above if the variable is omitted.
+`VITE_API_URL` includes the `/api` prefix. If unset, the app uses `http://localhost:8000/api`.
 
 Start the development server:
 
@@ -82,14 +74,14 @@ Start the development server:
 npm run dev
 ```
 
-Vite prints the local frontend URL in the terminal (typically `http://localhost:5173`).
+Vite prints the frontend URL in the terminal, typically `http://localhost:5173`.
 
 ## Available scripts
 
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start the Vite development server |
-| `npm run build` | Run TypeScript project checks and build production assets |
+| `npm run build` | Type-check and build production assets |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run Oxlint |
 | `npm test` | Run Vitest in watch mode |
@@ -98,61 +90,107 @@ Vite prints the local frontend URL in the terminal (typically `http://localhost:
 
 ## Routes
 
-| Route | Page |
-| --- | --- |
-| `/` | Home page |
-| `/about` | Project purpose and technology overview |
-| `/blog` | List of recent posts |
-| `/post/:id` | Post details loaded from the API; `:id` can be a post ID or slug |
-| `/user/:id` | User profile, profile editing, and the signed-in user's favorite posts |
-| `/add/` | Create a post (admin/editor roles only) |
-| `/dashboard` | Admin: browse posts and per-post comments. Editor: browse own posts only. |
+| Route | Page | Access |
+| --- | --- | --- |
+| `/` | Home | Public |
+| `/about` | Project overview | Public |
+| `/blog` | Paginated post listing; accepts `?tag={tag}` | Public |
+| `/post/:id-or-slug` | Post details, reactions, favorites, and comments | Public; reactions and favorites require sign-in |
+| `/user/:id` | User profile | Public; profile editing and avatar upload require the profile owner |
+| `/add/` | Create a post | `admin` or `editor` role |
+| `/post/edit/:id` | Edit a post | `admin` or `editor`; editors can edit their own posts |
+| `/dashboard` | Post and comment management | `admin` or `editor`; editors see their own posts |
 
-The header includes a dashboard link for users with the `admin` or `editor` role. The dashboard route redirects guests and users without either role to `/`. Dashboard post listings include `include_unpublished=true`, so administrators can manage unpublished posts as well as published posts. Editors' post listings also include the `user_id` query parameter, so only their own posts appear. The comments endpoint requires a `postId`, so administrators choose a post before viewing or deleting its comments.
+The dashboard requests unpublished posts so authors can manage drafts. Administrators can inspect all posts and comments. Editors' post requests include their user ID; the backend should enforce permissions as well as filter the displayed data. The comments API requires a `postId`, so the dashboard selects a post before requesting its comments.
 
-## API endpoints used
+## API integration
 
-The frontend currently calls these endpoints relative to `VITE_API_URL`:
+All endpoints below are relative to `VITE_API_URL`. The frontend uses `DEFAULT_PAGE_SIZE` from `src/config/constants.ts` (currently 20) for paginated requests.
+
+### Authentication and profiles
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `POST` | `/auth/login` | Authenticate a user |
+| `POST` | `/auth/register` | Register a user; sends `name`, `username`, `email`, and `password`; backend returns the login response and sets auth cookies |
+| `POST` | `/auth/login` | Sign in with `login` and `password` |
 | `POST` | `/auth/refresh` | Refresh the access token using the HttpOnly refresh cookie |
 | `POST` | `/auth/logout` | Clear the refresh cookie and log out |
-| `GET` | `/posts?limit=20&offset=0` | Load the blog listing |
-| `GET` | `/posts?limit=20&offset=0&include_unpublished=true` | Load unpublished and published posts for the admin dashboard |
-| `GET` | `/posts?limit=20&offset=0&user_id={id}&include_unpublished=true` | Load a user's unpublished and published posts (editor dashboard) |
-| `GET` | `/posts/{id}` | Load an individual post |
-| `POST` | `/posts` | Create a post (admin/editor roles) |
-| `DELETE` | `/posts/{id}` | Delete a post from the dashboard (admin/editor roles) |
+| `GET` | `/users/{id}` | Load a user profile |
+| `PATCH` | `/users/{id}` | Update profile name, bio, and phone |
+| `POST` | `/users/{id}/avatar` | Upload an avatar as multipart form data (`file`) |
+
+Registration requires a password of at least 8 characters. A duplicate username or email is expected to return `409 Conflict`; the UI displays the backend detail when provided. Login and registration requests include credentials so the backend can set cookies. The access token is kept in `sessionStorage` and sent as a Bearer token for authenticated API calls.
+
+### Posts, reactions, and favorites
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/posts?limit=20&offset=0` | Load a paginated list of published posts |
+| `GET` | `/posts?limit=20&offset=0&tags={tag}` | Filter published posts by tag |
+| `GET` | `/posts?limit=20&offset=0&include_unpublished=true` | Load all posts for the administrator dashboard |
+| `GET` | `/posts?limit=20&offset=0&user_id={id}&include_unpublished=true` | Load the editor's posts, including drafts |
+| `GET` | `/posts/{id}` | Load a post by ID |
+| `POST` | `/posts` | Create a post (administrator/editor) |
+| `PATCH` | `/posts/{id}` | Update a post (administrator/editor) |
+| `DELETE` | `/posts/{id}` | Delete a post (administrator/editor) |
 | `POST` | `/posts/{id}/like` | Like a post |
 | `POST` | `/posts/{id}/dislike` | Dislike a post |
-| `GET` | `/favorites?user_id={id}&limit=20&offset=0` | Load the user's favorite post IDs, post details, and pagination |
+| `GET` | `/favorites?user_id={id}&limit=20&offset=0` | Load favorite post IDs, post details, and pagination |
 | `POST` | `/favorites/{post_id}` | Add a published post to the signed-in user's favorites |
 | `DELETE` | `/favorites/{post_id}` | Remove a post from the signed-in user's favorites |
-| `GET` | `/comments?postId={id}&limit=20&offset=0` | Load paginated comments and nested replies |
-| `POST` | `/posts/{id}/comments` | Add a comment or reply (`parentId` is optional/null) |
-| `DELETE` | `/comments/{id}` | Delete a comment (admin role) |
-| `GET` | `/users/{id}` | Load and refresh a user profile |
-| `PATCH` | `/users/{id}` | Update profile name, bio, and phone |
-| `POST` | `/users/{id}/avatar` | Upload a profile avatar as multipart form data (`file`) |
 
-The auth provider manages the access token and user session in browser `sessionStorage`. Login, refresh, and logout requests include browser credentials so the backend can set, rotate, and clear the HttpOnly refresh-token cookie. Use the same hostname (`localhost`) for the frontend and API during local development; mixing `localhost` and `127.0.0.1` prevents the browser from sending the cookie as expected. The API must enable credentialed CORS for the frontend origin.
+The blog UI maps its `?tag={tag}` URL parameter to the API's `tags={tag}` query parameter. Tag filtering depends on backend support for `tags` and should be applied before pagination.
+
+### Comments and notifications
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/comments?postId={id}&limit=20&offset=0` | Load paginated comments with nested replies |
+| `POST` | `/posts/{id}/comments` | Add a comment or reply (`parentId` may be `null`) |
+| `DELETE` | `/comments/{id}` | Delete a comment (administrator) |
+| `GET` | `/notifications?limit=20&offset=0` | Load notifications |
+| `GET` | `/notifications/unread-count` | Load the unread count |
+| `PATCH` | `/notifications/{id}/read` | Mark one notification as read |
+| `PATCH` | `/notifications/read-all` | Mark all notifications as read |
+| `GET` | `/notifications/stream` | Stream new notifications over SSE |
+
+The SSE stream is read using `fetch` so the frontend can send the Bearer authorization header. The client reconnects after a dropped connection and reloads notification data. The backend should persist notifications so events are still available after a user reconnects.
 
 ## Project structure
 
 ```text
 src/
-├── components/          # Shared layout, comments, and pagination UI
-├── config/              # API configuration and shared fetch helpers
-├── features/auth/       # Login form, validation, and auth service
-├── pages/               # Route pages and page-specific components/styles
-│   └── Dashboard/       # Dashboard tabs, post/comment views, and their tests
-├── providers/            # App router and authentication context
-├── types/                # Shared API and auth data types
-└── utils/                # Date formatting and sorting helpers
+├── api/                         # Standalone API modules (posts, favorites, notifications)
+├── components/                  # Shared UI components
+│   ├── breadcrumbs/             # Breadcrumb navigation
+│   ├── comments/                # Comment list, replies, and actions
+│   ├── layout/                  # Header, footer, and main page layout
+│   ├── loader/                  # Shared loading indicator
+│   ├── notifications/           # Notification bell, dropdown, and items
+│   └── pagination/              # Reusable pagination controls
+├── config/                      # API URL, API origin, and shared constants
+├── context/                     # Notification state and SSE connection provider
+├── features/auth/               # Login and registration forms and schemas
+├── hooks/                       # Shared hooks, including useNotifications
+├── pages/                       # Route-level pages and page-specific components/styles
+│   ├── About/
+│   ├── AddPost/
+│   ├── Blog/components/BlogItem/ # Reusable post card
+│   ├── Dashboard/component/      # DashPosts and DashComments
+│   ├── EditPost/
+│   ├── Home/
+│   ├── NotFound/
+│   ├── Post/component/PostStats/
+│   └── User/components/          # Avatar and profile form
+├── providers/                   # App router and authentication context
+├── services/                    # Authentication API service
+├── test/                        # Test setup and shared test render helpers
+├── types/                       # API and domain TypeScript types
+└── utils/                       # Date, post, comment, and notification helpers
 ```
 
-## Project goal
+Most page and component directories keep their implementation, styles, and tests together. API and UI tests are written with Vitest and Testing Library.
 
-This application is a practical place to learn the React ecosystem, try current patterns, and build experience with component architecture, state management, API integration, and testing. The About page contains the in-app project introduction.
+## About this project
+
+The About page contains the in-app project introduction. This repository is a learning project for practicing React, TypeScript, API integration, state management, component architecture, and testing.
