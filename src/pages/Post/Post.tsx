@@ -6,10 +6,13 @@ import { toast } from 'react-toastify';
 import { useAuth } from '../../providers/AuthProvider.tsx';
 import { API_URL } from '../../config';
 import { findPostBySlug } from '../../api';
-import type { Post } from '../../types';
-import './post.css';
+
 import PostStats from "./component/PostStats/PostStats.tsx";
 import { Breadcrumbs, Comments } from '../../components';
+
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import type { Post } from '../../types';
+import './post.css';
 
 const Post = () => {
     const { id: slugOrId } = useParams();
@@ -36,6 +39,7 @@ const Post = () => {
         },
     });
     const post = hasCreatedPost ? createdPost! : postQuery.data ?? null;
+    useDocumentTitle(post ? `Blog - ${post.title}` : 'Blog');
     const loading = Boolean(slugOrId && !post && postQuery.isPending);
     const [isFavorite, setIsFavorite] = useState(false);
     const [favoriting, setFavoriting] = useState(false);

@@ -12,7 +12,7 @@ import {
     faServer,
     faLaptopCode,
 } from '@fortawesome/free-solid-svg-icons';
-
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './aboutPage.css';
 
 const technologies = [
@@ -25,6 +25,7 @@ const technologies = [
 ];
 
 const AboutPage = () => {
+    useDocumentTitle('About');
     return (
         <section className="about-page">
             <div className="about-page__header" data-testid="aboutPageHeader">

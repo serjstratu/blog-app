@@ -20,6 +20,7 @@ import Loader from '../../components/loader/Loader.tsx';
 import Pagination from '../../components/pagination/Pagination.tsx';
 import { DEFAULT_PAGE_SIZE } from '../../config';
 import type { Pagination as PaginationData, Post } from '../../types';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './userPage.css';
 
 
@@ -34,6 +35,7 @@ const UserPage = () => {
     const [favoritesPage, setFavoritesPage] = useState(1);
     const [favoritesLoading, setFavoritesLoading] = useState(false);
     const editButtonRef = useRef<HTMLButtonElement>(null);
+    useDocumentTitle(profile ? `User - ${profile.name}` : 'User');
 
     useLayoutEffect(() => {
         if (!editing) return;

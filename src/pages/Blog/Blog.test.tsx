@@ -131,6 +131,7 @@ describe('Blog', () => {
         expect(
             screen.getByRole('heading', { name: 'Latest articles' }),
         ).toBeInTheDocument();
+        expect(document.title).toBe('Blog');
     });
 
     it('should display loader while posts are loading', () => {

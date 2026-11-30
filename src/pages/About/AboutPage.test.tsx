@@ -8,5 +8,6 @@ describe('AboutPage', () => {
 
         expect(screen.getByTestId('aboutPageHeader')).toBeInTheDocument();
         expect(screen.getByTestId('aboutPageContent')).toBeInTheDocument();
+        expect(document.title).toBe('About');
     });
 });

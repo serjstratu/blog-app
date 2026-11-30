@@ -7,6 +7,7 @@ import { API_URL, DEFAULT_PAGE_SIZE } from '../../config';
 import type { Pagination as PaginationType, Post, PostsResponse } from '../../types';
 import { Loader, Pagination } from '../../components';
 import { BlogItem } from './components';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './blog.css';
 
 const fetchPosts = async (
@@ -30,6 +31,7 @@ const fetchPosts = async (
 };
 
 const Blog = () => {
+    useDocumentTitle('Blog');
     const [searchParams] = useSearchParams();
     const tagFilter = searchParams.get('tag')?.trim().replace(/^#/, '') ?? '';
 

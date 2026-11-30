@@ -8,5 +8,6 @@ describe('HomePage', () => {
 
         expect(screen.getByRole('heading', { name: 'Latest articles' })).toBeInTheDocument();
         expect(screen.getByText('Welcome to Blog App.')).toBeInTheDocument();
+        expect(document.title).toBe('Home');
     });
 });

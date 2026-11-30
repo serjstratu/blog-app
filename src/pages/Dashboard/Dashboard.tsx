@@ -9,10 +9,13 @@ import { Breadcrumbs, Loader } from '../../components';
 import type { Comment, CommentsResponse, Pagination as PaginationData, PostsResponse } from '../../types';
 import { DashComments, DashPosts } from './component';
 import './dashboard.css';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 type DashboardTab = 'posts' | 'comments';
 
 export default function Dashboard() {
+    useDocumentTitle('Dashboard');
+
     const { user, accessToken, deletePost, deleteComment } = useAuth();
     const [tab, setTab] = useState<DashboardTab>('posts');
     const [postPage, setPostPage] = useState(1);

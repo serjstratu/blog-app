@@ -72,6 +72,7 @@ describe('Dashboard', () => {
     it('loads posts for admins and links to new post creation', async () => {
         renderDashboard();
 
+        expect(document.title).toBe('Dashboard');
         expect(await screen.findByRole('link', { name: 'Dashboard post' })).toHaveAttribute('href', '/post/dashboard-post');
         expect(screen.getByRole('link', { name: /new post/i })).toHaveAttribute('href', '/add');
         expect(mockFetchResult).toHaveBeenCalledWith(

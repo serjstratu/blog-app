@@ -84,6 +84,7 @@ describe('Post page', () => {
         renderPost(`/post/${publishedPost.id}`);
 
         expect(await screen.findByRole('heading', { name: publishedPost.title })).toBeInTheDocument();
+        expect(document.title).toBe(`Blog - ${publishedPost.title}`);
         expect(mockFetchResult).toHaveBeenCalledWith(`http://localhost:8000/api/posts/${publishedPost.id}`);
         expect(screen.getByAltText('')).toHaveAttribute('src', publishedPost.image);
         expect(screen.getByText(publishedPost.excerpt!)).toBeInTheDocument();

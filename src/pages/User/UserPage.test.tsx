@@ -76,6 +76,7 @@ describe('UserPage', () => {
         renderUserPage();
 
         expect(await screen.findByAltText("Alex Updated's avatar")).toBeInTheDocument();
+        expect(document.title).toBe('User - Alex Updated');
         expect(screen.getByTestId('user-avatar-image')).toHaveAttribute('src', `${API_ORIGIN}/uploads/alex.webp`);
         expect(screen.getByTestId('user-email')).toHaveTextContent(user.email);
         expect(screen.getByTestId('user-phone')).toHaveTextContent('—');
